@@ -1,0 +1,12 @@
+gensim
+joblib
+matplotlib
+nltk
+numpy
+pandas
+pyqt6
+scikit-learn
+scipy
+sentence-transformers
+tqdm
+umap-learn

@@ -1,0 +1,2333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student-Job eligibility matching</title>
+
+  <!-- Bootstrap CSS -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- Your CSS -->
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    window.MathJax = { tex: { inlineMath: [['\\(','\\)'], ['$', '$']] } };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-glass fixed-top border-bottom">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="#top">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <span>Data Science with Python</span>
+      </a>
+
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navLinks"
+        aria-controls="navLinks"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navLinks">
+        <div class="navbar-nav ms-auto gap-2 mt-3 mt-lg-0">
+          <a class="btn btn-sm btn-outline-primary rounded-pill" href="#overview">Overview</a>
+          <a class="btn btn-sm btn-outline-primary rounded-pill" href="#pipeline-a">Similarity Approach</a>
+          <a class="btn btn-sm btn-outline-primary rounded-pill" href="#pipeline-b">Semi Supervised Approach</a>
+          <a class="btn btn-sm btn-outline-primary rounded-pill" href="#glossary">Glossary</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top" class="py-4 py-lg-5">
+    <div class="container">
+      <div class="row g-4">
+        <!-- Article -->
+        <div class="col-12 col-lg-8">
+          <article class="card shadow-sm border-0 card-glass">
+            <div class="card-body p-4 p-lg-5">
+
+              <!-- Header -->
+              <div id="overview" class="mb-4">
+               
+                <h1 class="display-5 fw-bold mt-3 mb-2">
+                  Eligibility Matching between Students and Job Opportunities
+                </h1>
+
+                <p class="lead text-secondary mb-3">
+                  We build a system that estimates a student's eligibility for jobs and scholarships using unsupervised and semi-supervised learning techniques. 
+                  This is written for people who are new to data science—think “recipe steps,” not math class.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 text-secondary small">
+                  <span><strong>By</strong> Arpith Kagalkar, Ryhanali Amir, Max Neubauer</span>
+                  <span class="opacity-50">•</span>
+                  <span>Reading time: ~6 min</span>
+                  <span class="opacity-50">•</span>
+                  <span>Last updated: <time datetime="2025-12-13">Dec 13, 2025</time></span>
+                </div>
+              </div>
+
+              <!-- Hero -->
+              <figure class="mb-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/tfidf_umap_zoom.png"
+                  alt="A clean desk setup with charts on a screen"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  TFIDF vectorized data in 2D UMAP space
+                </figcaption>
+              </figure>
+
+              <!-- Callout -->
+              <div class="alert alert-info border-info-subtle rounded-4" role="alert">
+                <strong>Quick idea:</strong> Think of a pipeline like a recipe.
+                You start with raw ingredients (data), clean them, transform them, and end with a result.
+              </div>
+
+              <!-- Pipeline A -->
+              <h2 id="pipeline-a" class="mt-4">Pipeline A: From Raw Data to Clusters + Classification</h2>
+              <p class="text-secondary">
+                This pipeline follows a classic information retrieval flow: clean text → turn it into numbers → group similar items →
+                predict categories → measure similarity (eligibility) → validate.
+              </p>
+
+              <div class="p-3 p-md-4 rounded-4 border bg-white bg-opacity-75 mb-3">
+                <div class="fw-semibold mb-2">Pipeline A flow</div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  <span class="badge rounded-pill text-bg-primary-subtle text-dark border border-primary-subtle px-3 py-2">Preprocessing</span>
+                  <span class="text-secondary">→</span>
+                  <span class="badge rounded-pill text-bg-primary-subtle text-dark border border-primary-subtle px-3 py-2">Vectorization</span>
+                  <span class="text-secondary">→</span>
+                  <span class="badge rounded-pill text-bg-primary-subtle text-dark border border-primary-subtle px-3 py-2">Clustering</span>
+                  <span class="text-secondary">→</span>
+                  <span class="badge rounded-pill text-bg-primary-subtle text-dark border border-primary-subtle px-3 py-2">Classification</span>
+                  <span class="text-secondary">→</span>
+                  <span class="badge rounded-pill text-bg-primary-subtle text-dark border border-primary-subtle px-3 py-2">Similarity (Eligibility)</span>
+                  <span class="text-secondary">→</span>
+                  <span class="badge rounded-pill text-bg-primary-subtle text-dark border border-primary-subtle px-3 py-2">Validation</span>
+                  <span class="text-secondary">→</span>
+                  <span class="badge rounded-pill text-bg-primary-subtle text-dark border border-primary-subtle px-3 py-2">Statistics</span>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-primary mb-2">1</span>
+                      <h5 class="card-title">Data Wrangling (cleaning up)</h5>
+                      <p class="card-text text-secondary">
+                        Data Wrangling is the process of getting raw messy data into a usable format.
+                        We remove noise like duplicates, weird symbols, extra spaces and much more.
+                        Goal: make the text consistent.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-primary mb-2">2</span>
+                      <h5 class="card-title">Vectorization (text → numbers)</h5>
+                      <p class="card-text text-secondary">
+                        Computers don't “read” text like we do. Vectorization turns text into a list of numbers
+                        so the model can compare them.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-primary mb-2">3</span>
+                      <h5 class="card-title">Clustering (grouping similar items)</h5>
+                      <p class="card-text text-secondary">
+                        The algorithm creates groups (“clusters”) of similar documents, like sorting notes into topics
+                        without labels. By inspecting cluster it is possible to derive patterns in the data. E.g. the 
+                        jobs could get clustered into their domains (IT jobs, Sales jobs, ...) or something completely different.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-primary mb-2">4</span>
+                      <h5 class="card-title">Classification (predict a label)</h5>
+                      <p class="card-text text-secondary">
+                        If we have labeled examples, we train a model to predict a category for new documents.
+                        So we could train an Algorithm to predict the domain (IT job, Sales job) from a given
+                        job description.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-primary mb-2">5</span>
+                      <h5 class="card-title">Similarity (eligibility)</h5>
+                      <p class="card-text text-secondary">
+                        We compute how “close” a document (vector) is to another document (vector).
+                        If it is close enough, we mark it as eligible. So we can compute how good a student
+                        and a job match.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-primary mb-2">6</span>
+                      <h5 class="card-title">Validation + Statistics</h5>
+                      <p class="card-text text-secondary">
+                        We check if it works (basic metrics and sanity checks) and summarize results
+                        with simple tables/charts. This step is crucial to make sure that our results
+                        are correct and that there are no wrong conclusions.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <h2 class="mt-4">Data Collection: Scraping Job Postings</h2>
+
+              <p class="text-secondary">
+                Before we could build any pipeline, we first needed raw job descriptions. We collected them using
+                <strong>JobSpy</strong> (an open-source GitHub tool that automates job scraping and exports structured results).
+                We scraped postings across <strong>7 job domains</strong> and stored each domain as its own CSV file, so the rest
+                of the project could stay modular (cleaning, vectorization, evaluation, etc.).
+              </p>
+
+              <div class="row g-3 mt-1">
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <h6 class="text-uppercase text-secondary mb-2">Domains we scraped (7)</h6>
+                      <ul class="text-secondary mb-0">
+                        <li>IT</li>
+                        <li>Accounting</li>
+                        <li>Construction</li>
+                        <li>Content</li>
+                        <li>Mechanical Engineering</li>
+                        <li>Nursing</li>
+                        <li>Sales</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <h6 class="text-uppercase text-secondary mb-2">File naming convention</h6>
+                      <p class="text-secondary mb-2">
+                        Each CSV name encodes <em>domain + language/country</em>, so we always know where data came from:
+                      </p>
+                      <ul class="text-secondary mb-0">
+                        <li><strong>-en</strong> → English postings</li>
+                        <li><strong>-us</strong> → postings scraped from the USA</li>
+                        <li><strong>-siz</strong> → postings scraped from Switzerland</li>
+                        <li><strong>(no suffix)</strong> → postings scraped from Germany</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="alert alert-warning border-warning-subtle rounded-4 mt-3" role="alert">
+                <strong>How our data strategy evolved:</strong><br />
+                We initially started scraping only from <strong>Germany</strong>. But many job posts were in <strong>German</strong>,
+                and translating thousands of long descriptions became slow and expensive (and added another potential error source).
+                To keep our pipeline efficient and consistent, we switched strategy: we still kept German-based scraping where useful,
+                but we increasingly pulled more data from <strong>English sources</strong>—especially from the
+                <strong>USA</strong> and <strong>Switzerland</strong>. This gave us cleaner text inputs and allowed us to focus more on
+                modeling instead of translation.
+              </div>
+
+              <p class="text-secondary">
+                After scraping, we merged the domain files into a single dataset and created a stable
+                <strong>job_index</strong> (see <code class="inline-code">jobs_with_index.csv</code>).
+                This index is important later, because it lets us connect a job row to its embedding row and to manual labels
+                without mixing anything up.
+              </p>
+
+              <h2 id="pipeline-a" class="mt-4">Data Wrangling</h2>
+              <p class="text-secondary">
+                Before any machine learning model can be trained, the data has to be prepared.
+This preparation process is called data wrangling. It consists of several steps that transform raw, unstructured data into a format that a computer can work with.
+A typical data wrangling pipeline is shown in the image below.
+              </p>
+
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/preprocessing pipeline.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Typical Information Retrieval preprocessing pipeline
+                </figcaption>
+              </figure>
+              <h3 class="mt-4">Data Inspection</h3>
+              <p class="text-secondary">
+                Data inspection is always the first step in a machine learning pipeline.
+At this stage, the data is examined manually to understand what information it contains and which parts are actually useful. Very often, simply looking at the data already gives important ideas about how to process it.
+
+The image below shows an excerpt of the raw data used in our project.
+As we can see, many of the available columns are not helpful for our task. Columns such as job URL, ID, or listing type do not contain information that is useful for text analysis and can therefore be ignored or removed.
+Other columns, like minimum amount, maximum amount, or job type, are mostly empty and also do not add value.
+
+For our machine learning models, the most important information is found in the job title and the job description.
+For this reason, we create a new column that combines these two fields into a single text. All further processing steps are applied only to this combined text.
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/raw_data.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Glimps into our raw data
+                </figcaption>
+              </figure>
+              <h3 class="mt-4">Lexical Analysis</h3>
+              <p class="text-secondary">
+                Computers do not understand text in the same way humans do.
+To a machine learning algorithm, text first has to be transformed into a numerical representation. This is done by analyzing how words appear and how often they occur.
+
+As a first step, the text is split into individual words.
+However, this process comes with several challenges. For example, we have to decide how to handle numbers, abbreviations, punctuation, and special characters. Singular and plural forms of words also need to be treated consistently.
+
+To reduce complexity, all text is converted to lowercase and all punctuation marks are removed.
+This ensures that words like Job and job are treated as the same word and that unnecessary symbols do not interfere with later steps.
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/preprocess_original_to_tokens.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Tokens after tokenising an example text
+                </figcaption>
+              </figure>
+
+              <h3 class="mt-4">Stopword elimination</h3>
+              <p class="text-secondary">
+                After splitting the text into individual words, the next step is to remove stopwords.
+Stopwords are very common words that appear frequently but do not carry much meaning on their own. Examples include words like "and", "the", "is", or "of".
+
+Removing these words helps focus the analysis on terms that actually describe the content of a job posting.
+After this step, the remaining words are fewer in number but more meaningful.
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/preprocess_stopword.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Tokens after removing stopwords
+                </figcaption>
+              </figure>
+
+              <h3 class="mt-4">Stemming / Lemmatization</h3>
+              <p class="text-secondary">
+                Even after stopword removal, similar words can still appear in different forms.
+For example, words like advantage, advantages, and advantageous are closely related but look different to a computer.
+
+Stemming or lemmatization reduces words to a common base form.
+This ensures that related words are treated as the same concept, which improves the quality of the analysis and reduces unnecessary variation in the data.
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/preprocess_lemma.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Tokens after lemmatization
+                </figcaption>
+              </figure>
+
+              <h3 class="mt-4">Zipf filtering</h3>
+              <p class="text-secondary">
+                In large text collections, some words appear extremely often, while others appear very rarely.
+Words that occur too frequently often add little useful information, while words that appear only once or twice may introduce noise.
+
+Zipf filtering removes words that are either too common or too rare.
+This step helps reduce the size of the data and keeps only terms that are likely to be informative.
+
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/zipf_before.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Zipf distribution of our dataset
+                </figcaption>
+              </figure>
+
+              <h3 class="mt-4">Feature engineering</h3>
+              <p class="text-secondary">
+                In the final preprocessing step, the cleaned text is transformed into numerical features that machine learning algorithms can use.
+There are many advanced techniques for this step, such as dimensionality reduction or statistical feature selection.
+
+In our case, the focus is on keeping the representation simple and interpretable.
+The goal of feature engineering is not to change the meaning of the data, but to present it in a structured and efficient way so that machine learning models can process it effectively.
+              </p>
+
+              <h2 class="mt-4">Vectorization</h2>
+              <p class="text-secondary">
+                Since ML algorithms are build upon vectors the following section describes how the preprocessed text is turned into a list of numbers so computers can work with them.
+                We tried three different approaches to turn the text into numbers so we can compare later which approach works best.
+              </p>
+
+              <h3 class="mt-4">TFIDF</h3>
+              <p class="text-secondary">
+                The first vectorization method we want to introduce is TFIDF. TFIDF consists of two parts. First is TF and second is IDF. TF stands for term frequency.
+                <section>
+                  <p class="text-secondary">Term frequency formula:</p>
+                  $$\mathrm{tf}(t,d)=f_{t,d}$$
+                  <dl class="math-legend text-secondary">
+                    <dt>\(f_{t,d}\)</dt>
+                    <dd>is the raw count of a term in a document</dd>
+                  </dl>
+                </section>
+                <p class="text-secondary">
+                Please note that there are multiple formulas for the term frequency that are all slightly different but serve the same purpose in the end.
+                Term frequeny just counts how often a term occures. For example the terms 'to' and 'be' occure twice in 'To be or not to be', whereas the terms 'or' and 'not' apprear once.
+                IDF stands for inverted document frequency which just counts in how many of the documents a term occures.
+                </p>
+                <section class="text-secondary">
+                  <p class="text-secondary">Inverse document frequency:</p>
+                  $$\mathrm{idf}(t,D)=\log\frac{N}{n_t}$$
+                  <dl class="math-legend text-secondary">
+                    <dt>\(D\)</dt>
+                    <dd>is the set of all documents in the corpus</dd>
+
+                    <dt>\(N = |D|\)</dt>
+                    <dd>is the total number of documents in the corpus</dd>
+
+                    <dt>\(n_t = |\{ d \in D : t \in d \}|\)</dt>
+                    <dd>
+                      is the number of documents in which term \(t\) appears
+                      (i.e. \(\mathrm{tf}(t,d) \neq 0\)).  
+                      If the term is not in the corpus, this leads to division by zero.
+                      A common fix is to use  
+                      \(\log\frac{1 + N}{1 + n_t}\)
+                    </dd>
+                  </dl>
+                </section>
+                <p class="text-secondary">
+                If we take a second example document: 'He has to go', then the document
+                frequency of the token 'to' is two, since it occures in both documents, whereas the token 'he' has a document frequency of one. 
+                The inverted document frequency is just one divided by the document frequency, resulting in the formula above. Then the logarithim is taken to dampen the effect of very rare words and keep the scores numerically stable and meaningful. 
+                TFIDF is then just both measures combined.
+                </p>
+                <section class="text-secondary">
+                  <p>TFIDF:</p>
+                  $$\mathrm{tfidf}(t,d,D)=\mathrm{tf}(t,d)\cdot \mathrm{idf}(t,D)$$
+                </section>
+                <p class="text-secondary">
+                The TFIDF score is calculated for every term. If there are 10.000 distinct words in a dataset with jobdescriptions,
+                then every single job description will be represented as a vector with 10.000 dimensions. Each dimension represents a single word.
+                The idea behind TFIDF is to give words that appear often in few documents and seldom in almost all the other documents a high score. 
+                Then this word is highly indicative for the document. If there was only two jobs in 5000 jobs that offer a brand new Mac Book when starting there, then people 
+                that look for a Mac Book when starting a job should find these two job offers. TFIDF also has some weaknesses. It does not
+                take word order into account. So the sencences 'I like you' and 'You like me' are treated the same although they have a different meaning.
+                TFIDF is also purely statistical. It cannot understand the semantics (meaning) of a sentence. Nontheless, we will see that the results with using TFIDF are pretty good.
+                In our pipeline we do not use term frequencies, we use bigram frequencies. The sentence 'To be or not to be' produces the bigrams 'to be', 
+                'be or', 'or not', 'not to', 'to be'. This way some sort of word order is captured. Since TFIDF produced highly dimensional data (around 16.000 dimensions)
+                we reduced the dimensionality of our vectors to 200 by Single Value Decomposition. Highly dimensional data leads to side effects
+                that we cannot fathom since our understanding of reality ends in 3D or 4D. Everything beyond is intractable for the human mind.
+                Let's look at an intuitive example. Imagine a square of side length 4. Then separate the square into 4 equal subsquares of side length 2.
+                In each subsquere there is a sphere with diameter 2 and radius 1. Between the 4 spheres there is another sphere restricted in size
+                by the surrounding spheres. What is the radius of the center sphere?
+                Using pythagorean theorem we can conclude that:
+                </p>
+                <section class="text-secondary">
+                  $$1^2+1^2=(1+r)^2$$
+                  <p>
+                    and hence:
+                  </p>
+                  $$r=\sqrt{2}-1\approx0.41$$
+                </section>
+              </p>
+
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/dimensionality_2d.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  2D spheres
+                </figcaption>
+              </figure>
+
+              <p class="text-secondary">
+                For 3D spheres the math would look the following:
+                <section class="text-secondary">
+                  $$1^2+1^2+1^2=(1+r)^2$$
+                  <p>
+                    and hence:
+                  </p>
+                  $$r=\sqrt{3}-1\approx0.73$$
+                </section>
+                <p class="text-secondary">
+                With increasing dimensionality the inner sphere will expand more and more. Once we exceed 9D the diameter of 
+                the sphere will be bigger than the square in which it is theoretically enclosed.
+                </p>
+              </p>
+
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/dimensionality_3d.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  3D spheres
+                </figcaption>
+              </figure>
+
+              <h3 class="mt-4">SVD and dimensionality reduction</h3>  
+
+              <p class="text-secondary">
+                That is why dimensionality reduction is a crutial step in ML. For dimensionality reduction we go with SVD (Singular value decomposition), 
+                which is a matrix based technique to "get the most important dimensions". We do not cover the math here since it would go 
+                beyond the scope. Below are three images of how our data looks like after representing each job as a vector / datapoint with TFIDF.
+                Sice the TFIDF transformed job vectors (also called embeddings) are still high dimensional (in our case SVD reduced the 
+                dimensionality down to 200) it would be impossible to visualize them. Luckiely there are mathematical methods to 
+                visualize the embedding space in 2D to get a better understanding of how the data looks like. The three methods are 
+                PCA (Principal Component Analysis) which is a statistical dimensionality reduction method which finds directions that maximize variance in the data. 
+                Long term short: PCA usually uses SVD to reduce dimensionality. In our case the space is reduced to 2D and displayed in the left most image.
+                The other two images result from t-SNE (t-Distributed Stochastic Neighbor Embedding) and UMAP (Uniform Manifold Approximation and Projection).
+                t-SNE is for visualizations only and tries to find out 'which points are neighbors'. UMAP is a method grounded in topology and graph theory.
+                It tries to figure out what manifold could have generated this data. A manifold is an 'easy looking subspace' in a complex space.
+                So we have three different ways to visualize high dimensional data into a 2D space and inspect it. This way is is 
+                possible to intuitively validate the vectrization method and find possible structures in the data.
+              </p>
+
+              
+
+              <div class="row mt-4">
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/tfidf_pca_zoom.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using PCA
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/tfidf_tsne.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using TSNE
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/tfidf_umap_zoom.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using UMAP
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+
+              <h3 class="mt-4">Word2Vec</h3>
+              <p class="text-secondary">
+                The second vectorizer we use is Word2Vec. Word2Vec tries to overcome TFIDFs disadvantage by trying to capture semantic meaning in a text.
+                The word 'bank' can have multiple meanings. It could be something to sit on or it could be the financial institution.
+                Word2Vec pays attention to surrounding words in order to capture the meaning of the word. So if the word 'bank' is surrounded
+                by words like 'money', 'deposit' and 'finance', the word 'bank' is highly likle to be the financial institution.
+                Let's make another example. The sentences 'Dell notebook battery size' and 'Dell laptop battery capacity' have the same meaning.
+                And yet, TFIDF would treat them as completely different. A third example could be the following: You can harvest, peel, eat, prepare, etc. apples and
+                pears, so apples and pears must be similar. In the end the aim is to represent a word as a vector in such a way that similar words have similar vectors.
+                In the image below you can see that vegetables are grouped around the same area.
+
+                
+
+              </p> 
+
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/word2vec_intuition.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Intuition of Word2Vec outcome (source: https://towardsdatascience.com/nlp-illustrated-part-3-word2vec-5b2e12b6a63b/)
+                </figcaption>
+              </figure>
+
+              <p class="text-secondary">
+                A properly trained Word2Vec embedding is also able to understand word relationsships. 
+                The image below shows that the relation between the word 'woman' and 'man' is similar to the relation
+                between the word 'queen' and 'king'. In this case simple vector arithmetics can lead to impressive results.
+                The vector of the word 'small' + ( 'big' - 'biggest' ) roughly leads to the vector representing the word 'smallest'.
+              
+              </p>
+
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/word2vec_usecase.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Use of Word2Vec (source: https://towardsdatascience.com/word2vec-research-paper-explained-205cb7eecc30/)
+                </figcaption>
+              </figure>
+
+              <p class="text-secondary">
+                The idea of Word2Vec is to lern a neural probabilistic language model. It predicts between each word and its context words (surrounding words).
+                The derivation and the mathematical formulas whould go beyond this scope. In the image below you can see the 
+                PCA, t-SNE and UMAP reduced 2D visualization of the job embeddings transformed by Word2Vec. There are also groupings
+                apparent like with TFIDF. And for the t-SNE and UMAP space they look even more clearly.
+              
+              </p>
+
+              <div class="row mt-4">
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/w2v_pca_zoom.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using PCA
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/w2v_tsne.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using TSNE
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/w2v_umap_zoom.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using UMAP
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+
+              <h3 class="mt-4">BERT</h3>
+              <p class="text-secondary">
+                The last vectorizer is BERT (Bidirectional Encoder Representations from Transformers). BERT is a transformer based model.
+                The same thing like Chat GPT? Almost. A transformer model technically consists of two parts. An encoder and a decoder.
+                Chat GPT is the decoder part of a transformer model whereas BERT is the encoder model. Because Chat GPT generates stuff from embeddings.
+                BERT can learn embeddings. So BERT also captures semantic meaning in sentences. So why using it in addition to Word2Vec.
+                BERT utilizes a completely different technology to understand semantics. The attention mechanism. The attention mechanism
+                is a way for a model to decide which parts of the input matter most when producing an output. The attention mechanism is 
+                built from three learned representations (Query, Key and Value Matrix). These matrices put all words ever processed onto a relation (in theory).
+                Word2Vec sufferes from long range dependencies. So if two words are related but far appart, Word2Vec will have trubble to 
+                understand them. With BERT any word can directly interact with any other no matter how far apart. A second huge advantage
+                is that Word2Vec can give a word only one meanig. So if it learns that the word 'bank' is a financial institution, it 
+                will not be able to understand the the bank in the next sentence could also be the bank to sit on. BERT give every word a 
+                meaning per usage. So if the word 'bank' appears multiple times, BERT will give it a meaning every single time based on the 
+                context. So if the word 'bank' is used to describe a financial institution in the first sentence and a thing to sit 
+                on in the next sentence, BERT will understand. A third important example is the following: "The animal didn't cross the street because it was too tired".
+                What does the word 'it' relate to? The 'anima' or the 'street'. Word2Vec will have trouble to find our, BERT will understand.
+                BERTs job embeddings can be seen in the images below. 
+
+
+              </p> 
+              <div class="row mt-4">
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/bert_pca.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using PCA
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/bert_tsne.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using TSNE
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/bert_umap_zoom.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using UMAP
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+
+              <h3 class="mt-4">Combo Vecotrizer</h3>
+              <p class="text-secondary">
+                The last vectorizer we want to present is a combination of the vectorizers above. It combines the TFIDF and the BERT vectorizer
+                into a single one. This is done by taking the embeddsings and concatenate the job vectors. So the 200 dimensional TFIDF vector 
+                and the 200 dimensional BERT vector become a 400 dimensional embedding vector. However they are not just concatenated. Before concatenating 
+                them they are scaled so that the dimensions do not have different scales. If there was no scaling it would distort the eligibility matching (
+                  see later chapter
+                ) due to space stretching and compression. The job embeddings of the combo vectorizer can be seen below. 
+
+              </p>
+              <div class="row mt-4">
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/combo_pca.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using PCA
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/combo_tsne.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using TSNE
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="col-md-4 text-center">
+                  <figure>
+                    <img
+                      class="img-fluid rounded-4 border"
+                      src="img/combo_umap_zoom.png"
+                      alt="3D spheres"
+                      loading="lazy"
+                    />
+                    <figcaption class="text-secondary small mt-2">
+                      Our data visualised in 2D space using UMAP
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+
+              <h3 class="mt-4">Similarity / Eligibility</h3>
+              <p class="text-secondary">
+                This chapter focusses on the key component of our pipeline - the eligibility matching.
+                Somehow we have to determine what jobs fit to a student and what jobs do not fit to a student.
+                There are multiple ways to determine a 'fit'. The standard is to use a similarity measure. 
+                Since every student and every job is embedded as a vector it is possible to compare 
+                a student and a job vector. If they are similar they 'fit' - if they are not similar
+                they do not 'fit'. So how is it possible to compare two vectors. In our pipeline we tried two 
+                different measures. The first one is the negative eucledian distance. This one just measures
+                how far appart are the heads of two vectors (see image below).
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/euclid_diff_1.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Visualization of eucledian distance for two vectors in 2D
+                </figcaption>
+              </figure>
+              <p class="text-secondary">
+                The bigger the score of the negative eucledian distance, the more different are the job and the student vector.
+                That is why we use the negative eucledian distance. To transform a difference measure into a 
+                similarity measure - the bigger the value, the more similar the vectors.
+                However the eucledian distance has a disadvantage. It only takes into account the absolute
+                distance between two vectors irrespectively of the angle between those. So if i take two 
+                vectors with one being just twice the length of the first one the eucledian distance would be huge (see image below).
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/euclid_diff_2.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Visualization of eucledian distance for two similar vectors in 2D
+                </figcaption>
+              </figure>
+              <p class="text-secondary">
+                That is why we also used the most common similarity measure, which is the cosine similarity.
+                Cosine similarity does not take the length of a vector into account. Instead it normalizes both vectors to the same 
+                length and computes the angle between both (see image below).
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/cosine_sim.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Visualization of cosine similarity for two vectors in 2D
+                </figcaption>
+              </figure>
+              <p class="text-secondary">
+                Up until now we have everything to create a solide pipeline. We have the preprocessing to clean the raw data,
+                we have the vectorization to turn the preprocessed jobs and students into vectors and we have 
+                the eligibility mathing via similarity measures. Plugging everything into our pipeline already 
+                creates solide results. For the image below we printed promissing jobs for a cyber security IT student determined by the cosine similarity measure
+                and see that most jobs come from the field of cyber security. Except for a little anomaly - the third job. The third job is an
+                intelligence analyst from the job domain of content creation. Technically an intelligence analyst job should belong to the accounting domian.
+                However, it was posted on Linked in in the domain of content creation. In this case the ground truth is ambiguous. This job can be 
+                considered a noise point. Our pipeline was not able to adequately represent this point. To be fair, it is difficult if even the ground truth 
+                is missleading. However it disturbes the cleanness of the eligibility matching.  
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/false_domain.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Visualization of cosine similarity for two vectors in 2D
+                </figcaption>
+              </figure>
+
+              <p class="text-secondary">
+                On the other hand our algorithm already captures the meaning of job offeres pretty well. The next
+                image shows the top fitting jobs for a person looking for a job in financial accounting.
+                There is one job offer in the list coming from the domain of IT. The job however, is a Quantitative trading
+                analyst in the realm of forex and day trading. This job clearly belongs to the accounting domina and our pipeline
+                matched it to an accounting person regardless of the ambiguous ground truth. So the next step is to 
+                refine the algorithm so it still finds the best jobs and also gets rid of unnecessary noise like proposing
+                a content creation (accounting) job for an IT student.
+              </p>
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/false_domain_but_good.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Visualization of cosine similarity for two vectors in 2D
+                </figcaption>
+              </figure>
+
+              <h3 class="mt-4">Classification</h3>
+              <p class="text-secondary">
+                The last refinement for our pipeline will be explained here. There are many machine
+                learning algorithms for many different applications. The best algorithms turn out to 
+                be combinations of different approaches. A random forrest - an ML algorithm consisting 
+                of multiple decision tree algorithms - is widely used and leads to great results. 
+                In the realm of generative models VAEs (a neural network architecture that can create blurry images) often get
+                combined with GANs (a neural network architecture that generates sharp but artefact rich images) to 
+                generate realistic images. In our case we want to enrich our embeddings by a few dimensions that can separate the 
+                different job domains. Currently our embeddings capture semantic meaning of the preprocessed job descriptions. How and what information
+                they extract exactly and what relevance they assign the the learned information we cannot know. They seem to understand differences between a working student 
+                and a senior. And based on the embedding images they also seem to have a rough understanding of the different job domains.
+                But when we have a closer look to our job embeddings (e.g. of the Word2Vec algorithm), there is a rough grouping for 
+                the different job domains but there is still a lot of overlay. Carefull, the overlay also arises from the fact 
+                that we display a high dimensional space in 2D. At this point we face a severe problem in ML. 
+                Often times we life in a non deterministic world. The results we face cannot be assigend to one cause.
+                Rather there are many reasons that could lead to a single result and we do not know why and which. Often times
+                guessing and empirical evaluation are the only methods to get reasons to ML results. We will look into 
+                further evaluation methods and statistical approaches on how to evaluate the results of our pipeline later.
+                Now let us get back to the original problem. Sometimes there are anomalies in the top 
+                job suggestions. These anomalies (noise) arrises from the embeddings. And we want to enrich our 
+                embeddings to make sure they not only capture semantic meaning the way the vectorizer is implemented, but to 
+                also capture semantic meaning that we want. Therefor, we have to make a small excursion into the realm of Classification.
+                There are many different classification algorithms that get input values and asign 
+                a disctet output value. For example there can be a neural network trained to classify whether
+                an image contains a dog or a cat. In our case we want to look at two special classification algorithms. The logistic regression 
+                and the SVM. That is because both algorithms get an input vector:
+                $$\overrightarrow{x}$$
+                which would be a vectorized job offer. And transform this input vecotor with some 
+                learned weight vector:
+                $$\overrightarrow{x} \cdot \overrightarrow{w} = z$$
+                to get a scalar. This scalar (z) then determines the classification result. For example in logistic regression
+                a scalar (z) that is smaller than 0.5 means the algorithm predicts the first class for a 
+                classification problem. And if the scalar (z) is greater than 0.5 the algorithm predics the second class.
+                The weight vector gets learned during the training of the ML algorithm. So in our case 
+                we are going to train several ML algorithms (SMV and logistic regression for each vectorizer) to predict the domain of a given job. 
+                If we provide a job from the IT field we wish to have a ML algorithm that classifies
+                this job as a job from the IT domain. The SVM and the logistic regression classifier
+                are originally designed to classify data into two classes. We have seven classes, which
+                are the seven domains (IT, Content creation, Accounting, ...) in our raw data. 
+                The way these seven classes are classified, is by using something called one versus all 
+                classification. At the end the algorithm provides a vector with seven dimensions. 
+                Each dimension represents the similarity of a given job vector to a certain domain.
+                And once we have a trained classifier we can extract
+                it's classification vector for each job. With the extracted classification vector we can enrich our original job embedding 
+                vector to get a custom embedding that understands the semantics of a job and the job domain.
+                
+                Training the SVM and logistic regression classifiers can be done easiely since we already have the job embedding vectors and 
+                from the original data we have the domain they should belong to. In the image below you can see the results of all trained classifiers
+                for each vectorizer. Since there are four vectorizers it results in eight trained classifiers. 
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_tfidf_logreg.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of logistic regression classifier trained on TFIDF
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_tfidf_svm.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of SVM classifier trained on TFIDF
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_w2v_logreg.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of logistic regression classifier trained on Word2Vec
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_w2v_svm.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of SVM classifier trained on Word2Vec
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_bert_logreg.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of logistic regression classifier trained on BERT
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_bert_svm.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of SVM classifier trained on BERT
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_combo_logreg.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of logistic regression classifier trained on Combo Vectorizer
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/acc_combo_svm.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Evaluation of SVM classifier trained on Combo Vectorizer
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                The results show that Word2Vec and the Combo Vectorizer give the best classification results. 
+                Even though the results are 'only' at around 90% for the job domain classification we will get great results in our pipeline. 
+                This is because first of all the true labels are sometimes incorrect (as we saw earlier when an accounting job was labled as an 
+                IT job) and secondly the preprocessing and vectorization is not optimised for classification. It is optimised for capturing
+                similarity between the semantic of jobs. This semantic understanding also includes an understanding of information like 'senior' 
+                or 'junior' position, or 'working student', 'full time' and 'part time', which is unimportant for this classification task. 
+                Still the classification results are solid and will serve the purpose of retrieving only domain relevant jobs well.
+                
+                
+                After dimensionality reduction a job vector (e.g. by transformation 
+                with TFIDF) has 200 dimensions. The custom domain embedding vector has seven dimensions. One dimension
+                per domain and our data consists of seven domains. When concatenating these two vectors we gat a 207 dimensional 
+                vector that builds the fundation for our pipeline. This vector is expecially important
+                for the second part of this blog post - the S3VM. For the similarity matching however
+                we decided to not concatenate the vectors. We wanted to have more controll and chose keep the vectors split.
+                we decided to split the similarity score into two parts: first the domain similarity and second the semantic similarity.
+                And then we have two similarity scores and combine them into one where the domain similarity is weigthed with 40%
+                and the semantic similarity is weighted with 60%. The final result can be seen in the image below. 
+                It is also visible that there are two jobs with an original domain of IT. Yet the title of both 
+                suggests that the true domain should be mechanical engineering. Since our domain classifier predicted the job 
+                to be from the field of mechanical engineering (which should be correct despite of the true label) these jobs
+                are still recommended to a mechanical engineering student althoug they were published for the wrong domain on Linked In.
+
+              </p>
+
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/true_domain_2.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Visualization of cosine similarity for two vectors in 2D
+                </figcaption>
+              </figure>
+
+              <p class="text-secondary">
+                Also for a cyber security student from the IT domain, there are no software developer job proposals.
+                The proposals are all related to cyber security. E.g. AI & Cyper Security, or System Engineer Network & 
+                Security solutions
+              </p>
+
+              <figure class="mt-4">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/true_domain_3.png"
+                  alt="Sticky notes and planning board representing steps"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Visualization of cosine similarity for two vectors in 2D
+                </figcaption>
+              </figure>
+
+              <h3 class="mt-4">Evaluation</h3>
+              <p class="text-secondary">
+                On a first glimpse our pipeline is working. But how accurate does it truely is. 
+                In this chapter we will look at several evaluation approaches to check the 
+                results of our pipeline. Usually information retrieval systems are evaluated using measures like precision@k, recall@k or stuff
+                like coverage and novelty. There can be visualisations like Precision-Recall curves and many others. Unfortunately, all these measures
+                requre lables (whether a job and a student match or not) which we do not have. That is why we have to get them somehow. But more on this later.
+                However there are other measures to evaluate retrieval systems. First is online / outcome based evaluation. If the system will be
+                used by students, the cleanest evaluation is to treat it like a recommender and measure downstream outcomes. We could randomly assign
+                users to the different vectorizers and then evaluate the behaviour. E.g. the click through rate on the top k job proposals. Here it is 
+                possible to assume that clicked = relevant and not clicked = less relevant (but be aware of positional biases). And if a job proposal is 
+                saved or even applied to (however you measure that) it is strongly relevant. We were thinking of another option. For this option 
+                we would test how coherent the embedding per se is. We wanted to do that by clustering the embedding into seven clusters (since we have 
+                seven domains) and calculate the silhouette coefficient (which tells you how good a cluster is). Then the silhouette coefficient is 
+                calculated for multiple subsets of the data. Then the silhouette coefficient between the whole dataset and the subsets is compared to 
+                check whether they are similar. If a certain amount of silhouette coefficients is more radical than the silhouette coefficient on the whole
+                dataset something is off. Generally there could have been many statistical test possible on the clustered embeddings. Unfortunately, the 
+                clustering is not working sufficiently. In the image below you can see that the clusering works to some extend since it roughly
+                captures some groupings, yet if missclassifies a lot of datapoints. We get similar images for the other vectorizers. 
+
+                <figure class="mt-4">
+                  <img
+                    class="img-fluid rounded-4 border"
+                    src="img/w2v_eval.png"
+                    alt="Sticky notes and planning board representing steps"
+                    loading="lazy"
+                  />
+                  <figcaption class="text-secondary small mt-2">
+                    KMeans and DBSCAN clustering on the Word2Vec job embeddings visualised with PCA, t-SNE and UMAP
+                  </figcaption>
+                </figure>
+
+                Afterwards you are always smarter. We figured out, that the retrieval system works well on our embeddings but clustering does not.
+                This is because even though we incorporated a domain embedding, it is not able to carry a clustering solely on the domains. We also 
+                tried a different clustering method - DBSCAN. Sadly, the results were even worse. DBSCANs success is based on a sufficient distance selection
+                to determine cluster. The image below shows a the relation of how many belong to a cluster and the distance to the 10th neighbor.
+                Choosing a value at the start of the long plateau usualy turns out to provide promissing results. Unfortunately, that was not 
+                the case for us.
+                
+                <figure class="mt-4">
+                  <img
+                    class="img-fluid rounded-4 border"
+                    src="img/w2v_dist.png"
+                    alt="Sticky notes and planning board representing steps"
+                    loading="lazy"
+                  />
+                  <figcaption class="text-secondary small mt-2">
+                    k-distance curve for epsilon selection
+                  </figcaption>
+                </figure>
+
+                So how do we evaluate our pipeline in the end? 
+                We decided to make a small student dataset with three students per domain resulting in 21 different students. We then apply the 
+                pipeline to each student and retrieve the top ten jobs. And we do that for each vectorizer (four in total) and for an 
+                eligibility score with the domain embedding and without the domain embedding. This way we can check whether our trick of enriching 
+                the job embedding space with the custom domain embedding actually profes to bring an advantage. So for each student the top ten 
+                jobs are retrieved eight times (four vectorizers and two eligibility states). Then the top ten results are manually inspected by us
+                and the number of relevant retrieved documents is counted. To be fair this is a subjective measure which depends on our perception. 
+                We did not take the order into account but we tried to evaluate by common sense. So if a student interested in IT security gets 
+                recommended AI jobs, this does not count as relevant. On the other hand a key account manager job is relevant for a person interested in 
+                sales. In the end we got the following results: 
+                <figure class="mt-4">
+                  <img
+                    class="img-fluid rounded-4 border"
+                    src="img/overall_macro_precision_grouped.png"
+                    alt="Sticky notes and planning board representing steps"
+                    loading="lazy"
+                  />
+                  <figcaption class="text-secondary small mt-2">
+                    Overall precision@10 by vectorizer and eligibility setting
+                  </figcaption>
+                </figure>
+                The image shows that TFIDF performs the worst and w2v, bert and the custom combo vertorizer perform good. The best results are from the combo vectorizer
+                and the Word2Vec vectorizer with domain enriched embedding. The impact of the domain embedding can be seen in the image below. Here the 
+                precision@10 score for the domain ignoring embedding is subtracted from the precision@10 score for the domain enriched embedding. It is even more
+                visible than in the last image that the domain embedding improves the precision. the biggest beneficiary is the Word2Vec vectorizer. 
+                On the contrary BERT performs equally good irrespectively of the embedding enrichment.
+                <figure class="mt-4">
+                  <img
+                    class="img-fluid rounded-4 border"
+                    src="img/delta_precision_plus_domain_minus_semantic_only.png"
+                    alt="Sticky notes and planning board representing steps"
+                    loading="lazy"
+                  />
+                  <figcaption class="text-secondary small mt-2">
+                    Impact of the domain embedding. 
+                  </figcaption>
+                </figure>
+
+                Now let us look deeper in why we get the results we see. In the image below there is a heatmap showing how each vectorizer
+                and eligibility setting combination performed per domain. The domains IT, Marketing and Nursing can be separated quite well, the 
+                domains Sales, Accounting and Engineering seem to produce troubles. 
+                
+                <figure class="mt-4">
+                  <img
+                    class="img-fluid rounded-4 border"
+                    src="img/heatmap_precision_by_class_and_run.png"
+                    alt="Sticky notes and planning board representing steps"
+                    loading="lazy"
+                  />
+                  <figcaption class="text-secondary small mt-2">
+                    Precision@10 by class and run.
+                  </figcaption>
+                </figure>
+                All in all we get good results for the pipeline if we use the Word2Vec or the combo vectorizer with the domain enriched embedding.
+                Yet the results are below 90% for the precision@10. This still means that around 8-9 of the 10 retrieved job descriptions are relevant
+                to the student. 
+              </p>
+              <p class="text-secondary">
+                Another way to evaluate the retrieval system is to check its stability. This means that if two 
+                simillar students use the system, they should get similar jobs proposed. This can be done by 
+                creating two student test sets where each student has a similar but not identical pendat in the 
+                other test set. Then the top k jobs are proposed for each student and for each similar student pair 
+                the retrieved results are compared. We decided to go with two different measures - the Jaccard similarity 
+                and the total similarity count. 
+                The Jaccard similarity is defined as follows:
+                $$
+                \mathrm{Jaccard}(A,B)=\frac{\left|A \cap B\right|}{\left|A \cup B\right|}
+                $$
+                where
+                <dl class="math-legend text-secondary">
+                  <dt>\(A\)</dt>
+                  <dd>is the top-k jobs from the original text</dd>
+                  <dt>\(B\)</dt>
+                  <dd>is the top-10 jobs from the slightly changed text</dd>
+                </dl>
+
+                A Jaccard similarity of 1.0 means they are exactly the same. The similarity decreases 
+                with descending values.
+                The second idea is to just count how many of the documents are the same within the top k 
+                retrievals for two similar students. To get a first intuition of these measures let us 
+                first look at the Jaccard ECDF curve. ECDF stands for Empirical Cumulative Distribution Function.
+                It is a way to describe how values in a dataset are distributed, using the data itself. The curve
+                tells you: For how many students is the Jaccard ≤ x?<br>
+                For an ideal / strong retrieval system the curve increases rapidly at high Jaccard values.
+                So most mass shifted to the right which means that a large percentage of queries achieve high overlap between retrieved and relevant sets.
+                The results of the TFIDF vectorizer were by far the worst as you can see in the image below. 
+                <figure class="mt-4">
+                  <img
+                    class="img-fluid rounded-4 border"
+                    src="img/ecdf_jaccard_k10_tfidf_semantic_plus_domain.png"
+                    alt="Sticky notes and planning board representing steps"
+                    loading="lazy"
+                  />
+                  <figcaption class="text-secondary small mt-2">
+                    Jaccard ECDF curve for top 10 retrieved jobs using TFIDF. 
+                  </figcaption>
+                </figure>
+
+                For the other tests TFIDF performed by far the worst as well which is why we will not include it
+                in the images and evaluations from now on. The images bolow show Jaccard ECDF curves per vectorizer
+                and embeddings (with and without domain enrichment). As we can see in the images below the 
+                domain enriched embedding only has a slight impact in stabilizing since in only shifts the mass 
+                right slightly. And since the curves are shifted to the right, it is affirmed that our pipeline 
+                produces stable results.
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_jaccard_k20_bert_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Jaccard ECDF curve for top 20 retrieved jobs using BERT without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_jaccard_k20_bert_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Jaccard ECDF curve for top 20 retrieved jobs using BERT with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_jaccard_k20_w2v_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Jaccard ECDF curve for top 20 retrieved jobs using Word2Vec without domain embedding
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_jaccard_k20_w2v_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Jaccard ECDF curve for top 20 retrieved jobs using Word2Vec with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_jaccard_k20_combo_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Jaccard ECDF curve for top 20 retrieved jobs using Combo without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_jaccard_k20_combo_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Jaccard ECDF curve for top 20 retrieved jobs using Combo with domain embedding. 
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>  
+                
+                The ECDF total similarity count curves (here ECDF overlap curve) provide a similar picture. 
+                The domain embedding only stabilizes the retrievals slightly and the BERT- and Combo vectorizers 
+                are the most stable ones. And the cureves are again shifted to the right, indicating stable results.
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_overlap_k20_bert_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Overlap ECDF curve for top 20 retrieved jobs using BERT without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_overlap_k20_bert_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Overlap ECDF curve for top 20 retrieved jobs using BERT with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_overlap_k20_w2v_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Overlap ECDF curve for top 20 retrieved jobs using Word2Vec without domain embedding
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_overlap_k20_w2v_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Overlap ECDF curve for top 20 retrieved jobs using Word2Vec with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_overlap_k20_combo_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Overlap ECDF curve for top 20 retrieved jobs using Combo without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/ecdf_overlap_k20_combo_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Overlap ECDF curve for top 20 retrieved jobs using Combo with domain embedding. 
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>  
+
+                Let us look at another way to visualize and hence evaluate the stability of our embedding
+                retrieval systems. In the images below show how many student pairs have which 
+                Jaccard similarity score. Preferebly the student pairs of similar students retrieve 
+                similar jobs and hence have a high Jaccard score. For an ideal system the mass centeres 
+                at the right. The images show that Word2Vec is heavily influenced by the domain embedding and 
+                gets much more stable. BERT and the Combo vectorizer perform the best and are only slightly 
+                influenced by the domain embedding in terms of stability. BERT even becomes more 
+                volatile if used with the domain enriched embedding. The curves are again shifted to the right.
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_jaccard_k20_bert_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram Jaccard curve for top 20 retrieved jobs using BERT without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_jaccard_k20_bert_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram Jaccard curve for top 20 retrieved jobs using BERT with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_jaccard_k20_w2v_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram Jaccard curve for top 20 retrieved jobs using Word2Vec without domain embedding
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_jaccard_k20_w2v_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram Jaccard curve for top 20 retrieved jobs using Word2Vec with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_jaccard_k20_combo_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram Jaccard curve for top 20 retrieved jobs using Combo without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_jaccard_k20_combo_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram Jaccard curve for top 20 retrieved jobs using Combo with domain embedding. 
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>  
+                
+                The curves based on overlapping instead of Jaccard similarity affirm our findings. The curves are 
+                shifted to the right. Word2Vec profits most from the domain embedding and BERT as well as the Combo
+                vectorizer produce the most stable results.
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_overlap_k20_bert_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram overlap curve for top 20 retrieved jobs using BERT without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_overlap_k20_bert_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram overlap curve for top 20 retrieved jobs using BERT with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_overlap_k20_w2v_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram overlap curve for top 20 retrieved jobs using Word2Vec without domain embedding
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_overlap_k20_w2v_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram overlap curve for top 20 retrieved jobs using Word2Vec with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_overlap_k20_combo_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram overlap curve for top 20 retrieved jobs using Combo without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/hist_overlap_k20_combo_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Histogram overlap curve for top 20 retrieved jobs using Combo with domain embedding. 
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>  
+
+
+                Another interesting experiment we ran was to compare the mean Jaccard vs k and 
+                the mean overlap vs k. Which answeres the following question: As I retrieve more jobs, does stability improve?
+                The results show instability for a small k, so for very few retrieved jobs (see 'shaky' curves 
+                at the beginning of the Mean Jaccard vs k curve). This makes totally sense. If there are 
+                two similar student that each match to e.g. over 20 jobs and we only retrieve 5 jobs, then
+                even if both pipelines have a precision@5 of 100% they can retrieve differenc jobs and still be right.
+                With ascending k the retrieval becomes more stable. 
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/mean_jaccard_vs_k.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Mean Jaccard vs k vor each embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/mean_overlap_vs_k.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Mean overlay vs k curve for each embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                A last and very interesting experiment we ran was to plot the similarity agains the stability.
+                So if semantic stays similar, does the retrieval stay similar? And here we can see first, that
+                all our student pairs are indeed similar, since they are grouped on the right hand side which 
+                has a high similarity score. Secondly we seem to get a bit more noisy in terms of stability 
+                for the Word2Vec and the Combo vectorizer. Still the points are aggregated at a high similarity 
+                and (mostly) an overlap of over ten. This means that most of the times around 15 jobs out of the 
+                20 retrieved jobs are the same for two similar students. 
+
+                
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/scatter_semSim_vs_overlap_k20_bert_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Semantic similarity vs overlap curve using BERT without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/scatter_semSim_vs_overlap_k20_bert_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Semantic similarity vs overlap curve using BERT with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/scatter_semSim_vs_overlap_k20_w2v_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Semantic similarity vs overlap curve using Word2Vec without domain embedding
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/scatter_semSim_vs_overlap_k20_w2v_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Semantic similarity vs overlap curve using Word2Vec with domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                <div class="row mt-4">
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/scatter_semSim_vs_overlap_k20_combo_semantic_only.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Semantic similarity vs overlap curve using Combo without domain embedding.
+                      </figcaption>
+                    </figure>
+                  </div>
+
+                  <div class="col-md-6 text-center">
+                    <figure>
+                      <img
+                        class="img-fluid rounded-4 border"
+                        src="img/scatter_semSim_vs_overlap_k20_combo_semantic_plus_domain.png"
+                        alt="3D spheres"
+                        loading="lazy"
+                      />
+                      <figcaption class="text-secondary small mt-2">
+                        Semantic similarity vs overlap curve using Combo with domain embedding. 
+                      </figcaption>
+                    </figure>
+                  </div>
+                </div>
+
+                Putting everything into one account we come to the conclusion that
+                 our pipeline proves to be solid. Both in terms of precision and stability. 
+                
+
+              </p>
+
+              
+
+              <div class="alert alert-primary border-primary-subtle rounded-4 mt-4" role="alert">
+                <strong>Beginner tip:</strong> Don't memorize names. Remember the story:
+                <em>clean → convert → group/predict → check</em>.
+              </div>
+
+              <!-- Pipeline B -->
+              <h2 id="pipeline-b" class="mt-4">Pipeline B: Semi-Supervised Matching with S3VM</h2>
+
+              <p class="text-secondary">
+                Pipeline B is built for the real-world problem we have: we can only label a small number of
+                <strong>student–job pairs</strong>, but we have thousands of unlabeled pairs. So we train a classifier
+                that learns from labeled pairs and then uses unlabeled pairs to refine the decision boundary.
+              </p>
+
+              <div class="p-3 p-md-4 rounded-4 border bg-white bg-opacity-75 mb-3">
+                <div class="fw-semibold mb-2">Pipeline B flow</div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">Preprocessing</span>
+                  <span class="text-body-secondary">→</span>
+                  <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">Vectorization</span>
+                  <span class="text-body-secondary">→</span>
+                  <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">S3VM (semi-supervised)</span>
+                  <span class="text-body-secondary">→</span>
+                  <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">Similarity (Eligibility)</span>
+                  <span class="text-body-secondary">→</span>
+                  <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">Validation</span>
+                  <span class="text-body-secondary">→</span>
+                  <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">Statistics</span>
+                </div>
+              </div>
+              <!-- S3VM Journey Story (detailed) -->
+              <h3 class="mt-4">Our S3VM journey: how we went from a prototype to real top-10 recommendations</h3>
+
+              <p class="text-secondary">
+                Pipeline B started as a research experiment: we wanted to learn a student–job matching function even though we can only
+                label a small number of pairs. The challenge was not training an SVM — the challenge was how to represent students and
+                pairs in a way that supports the final product goal: <strong>recommend the top-10 jobs for any student</strong>.
+              </p>
+
+              <div class="row g-3 mt-2">
+                <div class="col-12 col-lg-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-info mb-2">Phase 1 — Prototype</span>
+                      <h5 class="card-title">Shortcut student representation: “student = mean of positive jobs”</h5>
+
+                      <p class="text-secondary mb-2">
+                        In the first implementation we did not embed the student from their own profile text. Instead, we used a shortcut:
+                        we represented a student by the <strong>average embedding of the jobs that were labeled positive</strong> for them.
+                      </p>
+
+                      <div class="text-secondary">
+                        \[
+                          E_s = \mathrm{mean}_{j \in \mathrm{pos}(s)} E_j
+                        \]
+                      </div>
+
+                      <p class="text-secondary mt-2 mb-0">
+                        With this, building a pair representation was simple: we combined \(E_s\) with the job embedding \(E_j\)
+                        to form \(\phi(s,j)\) and trained an SVM/S3VM on those pairs. This was a fast way to get an end-to-end pipeline running.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-warning mb-2">Why it failed</span>
+                      <h5 class="card-title">Cold-start problem: new students had no \(E_s\)</h5>
+
+                      <p class="text-secondary mb-2">
+                        The shortcut had one big consequence: it only works if every student has at least one labeled positive job.
+                        If \(\mathrm{pos}(s)\) is empty, the mean is undefined:
+                      </p>
+
+                      <div class="text-secondary">
+                        \[
+                          \mathrm{pos}(s)=\emptyset \Rightarrow E_s \text{ is undefined} 
+                        \]
+                      </div>
+
+                      <p class="text-secondary mt-2 mb-0">
+                        So the pipeline could not score jobs for a student with zero positive labels — the code would literally break.
+                        Importantly, this limitation was caused by our <strong>encoding choice</strong>, not by S3VM itself.
+                        In real usage, a new student arrives with a profile/CV but <em>no historical labels</em>, so we needed a representation that always exists.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card border-0 shadow-sm rounded-4 mt-3">
+                <div class="card-body">
+                  <span class="badge rounded-pill text-bg-success mb-2">Phase 2 — Redesign</span>
+                  <h5 class="card-title">Student embeddings from profile text (works for everyone)</h5>
+
+                  <p class="text-secondary mb-2">
+                    We redesigned the pipeline so that a student representation is computed directly from the student profile text
+                    (e.g.summary / skills / interests). This removes the “must have a positive label” restriction and enables
+                    top-10 recommendations for <strong>totally new students</strong>.
+                  </p>
+
+                  <div class="text-secondary">
+                    \[
+                      E_s = \mathrm{embed}(\text{student\_profile\_text})
+                    \]
+                  </div>
+
+                  <p class="text-secondary mt-2">
+                    Then, for each job in the dataset, we compute pair features using both embeddings:
+                  </p>
+
+                  <div class="text-secondary">
+                    \[
+                      \phi(s,j) =
+                      \big[
+                        E_s,\;
+                        E_j,\;
+                        |E_s - E_j|,\;
+                        (E_s \odot E_j),\;
+                        \cos(E_s, E_j)
+                      \big]
+                    \]
+                  </div>
+
+                  <p class="text-secondary mt-2 mb-0">
+                    The classifier outputs a <strong>decision score</strong> for each (student, job) pair.
+                    We sort jobs by this score and return the <strong>top-10</strong>.
+                    This turns Pipeline B from a “pair classification demo” into a real ranking/recommendation system.
+                  </p>
+                </div>
+              </div>
+
+              <div class="alert alert-primary border-primary-subtle rounded-4 mt-3" role="alert">
+                <strong>Takeaway:</strong> The key turning point was switching from a label-dependent student representation
+                (mean of positive jobs) to a profile-based student embedding that exists for every student.
+                After that, top-10 recommendations became a simple ranking step.
+              </div>
+
+
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-info mb-2">1</span>
+                      <h5 class="card-title">What is labeled vs unlabeled here?</h5>
+                      <p class="card-text text-secondary mb-0">
+                        A <strong>data point</strong> is a <strong>(student, job)</strong> pair.
+                        Label <strong>1</strong> means “this job fits this student”, and label <strong>0</strong> means “not a fit”.
+                        Most pairs are unlabeled (we don’t know if it’s a match), so we treat them as <strong>-1</strong>.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <span class="badge rounded-pill text-bg-info mb-2">2</span>
+                      <h5 class="card-title">How do we represent a pair numerically?</h5>
+                      <p class="card-text text-secondary mb-0">
+                        We convert both the student profile text and the job description into embeddings:
+                        \(E_s\) for the student and \(E_j\) for the job (using TF-IDF / Word2Vec / BERT / Combo).
+                        Then we build a <strong>pair feature vector</strong> \(\phi(s,j)\) that contains both embeddings and a few
+                        “interaction” features:
+                        <br /><br />
+                        \[
+                          \phi(s,j) =
+                          \big[
+                            E_s,\;
+                            E_j,\;
+                            |E_s - E_j|,\;
+                            (E_s \odot E_j),\;
+                            \cos(E_s, E_j)
+                          \big]
+                        \]
+                        <span class="small">
+                          Here \(\odot\) is element-wise multiplication. This representation lets an SVM learn what “match vs non-match”
+                          looks like in the combined student–job space.
+                        </span>
+                      </p>
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="mt-4">Step A — Create a stable labeled dataset</h3>
+              <p class="text-secondary">
+                For supervised / semi-supervised learning we need ground truth. We export jobs with a stable
+                <strong>job_index</strong> and then manually label a small number of pairs in
+                <code class="inline-code">student_job_labels.csv</code>. This creates the labeled training signal.
+              </p>
+
+              <div class="alert alert-info border-info-subtle rounded-4" role="alert">
+                <strong>Important detail:</strong> The job_index must match the row order of the embeddings
+                (job at row <em>i</em> ↔ embedding <em>i</em>), otherwise labels connect to the wrong jobs.
+              </div>
+
+              <h3 class="mt-4">Step B — Baseline classifier (Supervised SVM)</h3>
+              <p class="text-secondary">
+                First we train a normal supervised SVM on labeled pairs only. This baseline is important:
+                it tells us how well we do <em>without</em> using unlabeled data.
+              </p>
+
+              <h3 class="mt-4">Step C — “S3VM” via Self-Training (semi-supervised)</h3>
+              <p class="text-secondary">
+                Classic S3VM aims to place a separating boundary in a way that avoids cutting through dense regions of data.
+                Our implementation uses a practical version: <strong>self-training</strong>.
+                We repeatedly:
+              </p>
+
+              <ol class="text-secondary">
+                <li>Train SVM on labeled pairs.</li>
+                <li>Predict labels for unlabeled pairs.</li>
+                <li>Pick the most confident predictions (far from the boundary).</li>
+                <li>Add them as pseudo-labels and retrain.</li>
+              </ol>
+
+              <div class="accordion mt-3" id="s3vmAccordion">
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="headingLeak">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLeak">
+                      Key pitfall we fixed: label leakage
+                    </button>
+                  </h2>
+                  <div id="collapseLeak" class="accordion-collapse collapse" data-bs-parent="#s3vmAccordion">
+                    <div class="accordion-body text-secondary">
+                      When evaluating, we must NOT let test labels enter training. We hide test labels by setting them to -1,
+                      so S3VM can “see” the test points (transductive setting) but cannot learn from the test labels.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="headingWhy">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseWhy">
+                      When does semi-supervised learning help?
+                    </button>
+                  </h2>
+                  <div id="collapseWhy" class="accordion-collapse collapse" data-bs-parent="#s3vmAccordion">
+                    <div class="accordion-body text-secondary">
+                      It helps when unlabeled pairs come from the same “shape” as labeled pairs.
+                      If unlabeled pairs are extremely noisy (random irrelevant student–job combinations),
+                      pseudo-labels can drift the boundary and reduce quality.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="mt-4">Visual intuition</h3>
+              <p class="text-secondary">
+                To explain the idea, we projected the high-dimensional pair space into 2D. The separating boundary
+                corresponds to “match” vs “non-match”, and confident points are far away from the boundary.
+              </p>
+
+              <div class="row g-3 mt-1">
+                <div class="col-12 col-md-6">
+                  <figure>
+                    <img class="img-fluid rounded-4 border" src="img/S3VM_Job_Space.png" alt="S3VM job space" loading="lazy" />
+                    <figcaption class="text-secondary small mt-2">
+                      Job embedding space (2D projection)
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="col-12 col-md-6">
+                  <figure>
+                    <img class="img-fluid rounded-4 border" src="img/S3VM_Student_Job_Space.png" alt="S3VM student-job pair space" loading="lazy" />
+                    <figcaption class="text-secondary small mt-2">
+                      Student–Job pair space (2D projection)
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+
+              <h3 class="mt-4">Evaluation + Statistics</h3>
+              <p class="text-secondary">
+                We evaluated the supervised SVM baseline vs. semi-supervised S3VM using <strong>5-fold stratified CV</strong>.
+                We also report a <strong>paired bootstrap confidence interval</strong> for the accuracy difference and
+                a <strong>McNemar test</strong> to check whether the difference is statistically significant.
+              </p>
+              <h3 class="mt-4">SVM vs S3VM: performance by vectorizer</h3>
+
+              <p class="text-secondary">
+                We compared a <strong>supervised SVM baseline</strong> against our <strong>semi-supervised S3VM (self-training)</strong>
+                across four vectorizers. Higher is better. “Δ Acc” is (S3VM − SVM).
+              </p>
+
+              <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                  <thead>
+                    <tr>
+                      <th>Vectorizer</th>
+                      <th>Baseline SVM (Accuracy)</th>
+                      <th>Baseline SVM (Macro-F1)</th>
+                      <th>S3VM (Accuracy)</th>
+                      <th>S3VM (Macro-F1)</th>
+                      <th>Δ Acc</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>TF-IDF</strong></td>
+                      <td>0.877</td>
+                      <td>0.877</td>
+                      <td>0.820</td>
+                      <td>0.817</td>
+                      <td>-0.057</td>
+                    </tr>
+
+                    <tr>
+                      <td><strong>TF-IDF +<br />SVD</strong></td>
+                      <td>0.862</td>
+                      <td>0.862</td>
+                      <td>0.857</td>
+                      <td>0.856</td>
+                      <td>-0.005</td>
+                    </tr>
+
+                    <tr>
+                      <td><strong>Word2Vec</strong></td>
+                      <td>0.785</td>
+                      <td>0.784</td>
+                      <td>0.775</td>
+                      <td>0.772</td>
+                      <td>-0.010</td>
+                    </tr>
+
+                    <tr>
+                      <td><strong>BERT</strong></td>
+                      <td>0.906</td>
+                      <td>0.906</td>
+                      <td>0.881</td>
+                      <td>0.881</td>
+                      <td>-0.025</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <figure class="mt-3">
+                <img
+                  class="img-fluid rounded-4 border"
+                  src="img/svm_vs_s3vm_accuracy.png"
+                  alt="Baseline SVM vs S3VM accuracy by vectorizer"
+                  loading="lazy"
+                />
+                <figcaption class="text-secondary small mt-2">
+                  Baseline SVM vs S3VM (self-training): accuracy comparison across vectorizers.
+                </figcaption>
+              </figure>
+
+              <div class="alert alert-warning border-warning-subtle rounded-4 mt-3" role="alert">
+                <strong>Observation:</strong> In our dataset, the supervised SVM baseline wins across all vectorizers.
+                This can happen when unlabeled student–job pairs are very noisy, causing pseudo-labels to drift the boundary.
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                  <thead>
+                    <tr>
+                      <th>Model</th>
+                      <th>Accuracy (mean ± std)</th>
+                      <th>Macro-F1 (mean ± std)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Baseline SVM</strong></td>
+                      <td>0.933 ± 0.015</td>
+                      <td>0.933 ± 0.015</td>
+                    </tr>
+                    <tr>
+                      <td><strong>S3VM (self-training)</strong></td>
+                      <td>0.923 ± 0.012</td>
+                      <td>0.923 ± 0.013</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="alert alert-warning border-warning-subtle rounded-4" role="alert">
+                <strong>Result:</strong> In our setting, S3VM performed slightly worse than the supervised baseline.
+                The bootstrap CI for (S3VM − baseline) was negative and McNemar’s test suggested the difference is significant.
+                This can happen if unlabeled pairs are noisy and pseudo-labels drift the boundary.
+              </div>
+
+              <div class="row g-3 mt-1">
+                <div class="col-12 col-md-6">
+                  <figure>
+                    <img class="img-fluid rounded-4 border" src="img/eval_fold_accuracy.png" alt="Fold-wise accuracy" loading="lazy" />
+                    <figcaption class="text-secondary small mt-2">
+                      Fold-wise accuracy (baseline vs S3VM)
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="col-12 col-md-6">
+                  <figure>
+                    <img class="img-fluid rounded-4 border" src="img/eval_bootstrap_delta_accuracy.png" alt="Bootstrap delta accuracy" loading="lazy" />
+                    <figcaption class="text-secondary small mt-2">
+                      Bootstrap distribution of (Acc_S3VM − Acc_Base) with 95% CI
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+
+              <h3 class="mt-4">How we generate top-10 job recommendations</h3>
+              <p class="text-secondary">
+                After the redesign, we can recommend jobs for <strong>new students with zero labels</strong>.
+                We embed the student directly from their profile text and embed every job description in the same vector space.
+                Then we build pair features \(\phi(s,j)\) for all jobs and use the <strong>SVM decision function</strong>
+                (distance to the hyperplane) as a continuous relevance score. Finally, we sort jobs by this score and return the
+                <strong>top-10</strong> results along with title and company.
+              </p>
+
+              <div class="alert alert-primary border-primary-subtle rounded-4" role="alert">
+                <strong>Takeaway:</strong> The supervised baseline is our strongest option right now.
+                The S3VM implementation is still valuable as an ablation and a research experiment.
+              </div>
+
+
+              <!-- Glossary -->
+              <h2 id="glossary" class="mt-4">Mini Glossary (Plain Language)</h2>
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <h6 class="text-uppercase text-secondary mb-1">Vector</h6>
+                      <p class="mb-0 text-secondary">
+                        A list of numbers representing an item (like text) so a model can work with it.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <h6 class="text-uppercase text-secondary mb-1">Cluster</h6>
+                      <p class="mb-0 text-secondary">
+                        A group of items that are similar to each other.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <h6 class="text-uppercase text-secondary mb-1">Classifier</h6>
+                      <p class="mb-0 text-secondary">
+                        A model that predicts a category/label for new items.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body">
+                      <h6 class="text-uppercase text-secondary mb-1">Similarity</h6>
+                      <p class="mb-0 text-secondary">
+                        A score that tells us how close two items are (higher = more alike).
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="my-4">
+
+              <p class="text-secondary mb-0">
+                Dummy closing text: Want an FAQ section for beginners or collapsible “learn more” boxes?
+                That’s easy to add with Bootstrap’s accordion.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-12 col-lg-4">
+            <div class="sticky-sidebar">
+                <div class="card shadow-sm border-0 card-glass mb-3">
+                    <div class="card-body p-4">
+                        <h5 class="card-title">At a glance</h5>
+                        <p class="text-secondary mb-2">
+                            This post explains two approaches to build a data science pipeline
+                            that finds the best job offers for a given CV.
+                        </p>
+                        <p class="text-secondary mb-0">
+                            Add something
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0 card-glass mb-3">
+                    <div class="card-body p-4">
+                        <h5 class="card-title">Key takeaway</h5>
+                        <p class="text-secondary mb-0">
+                            <strong>Pipeline A</strong> is a classic approach in an information retrieval style<br />
+                            <strong>Pipeline B</strong> adds an S3VM to make better use of lots of unlabeled data.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0 card-glass">
+                    <div class="card-body p-4">
+                        <h5 class="card-title">Quick links</h5>
+                        <div class="d-grid gap-2">
+                            <a class="btn btn-outline-primary rounded-pill" href="#">scientific paper 1</a>
+                            <a class="btn btn-outline-primary rounded-pill" href="#">scientific paper 2</a>
+                            <a class="btn btn-outline-primary rounded-pill" href="#">scientific paper 3</a>
+                            <a class="btn btn-outline-primary rounded-pill" href="#">scientific paper 4</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+      </div>
+
+      <footer class="text-center text-secondary small mt-4">
+        © <span id="year"></span> Group XYZ — Dummy Bootstrap blog template.
+      </footer>
+    </div>
+  </main>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

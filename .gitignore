@@ -1,0 +1,59 @@
+# -----------------------------
+# PYTHON CACHE
+# -----------------------------
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+*.pkl
+*.pickle
+*.npy
+*.joblib
+.ipynb_checkpoints/
+
+
+# Cython debug symbols
+cython_debug/
+
+# -----------------------------
+# ENVIRONMENTS
+# -----------------------------
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Conda
+conda-env/
+*.conda
+*.yml
+
+# Poetry
+poetry.lock
+poetry.toml
+
+.mypy_cache/
+
+
+
+
+# ----------------------
+# DATA AND GENERATED TABLES
+# ----------------------
+# Raw scraped job exports and generated feature tables are intentionally not
+# committed to the public portfolio repo. Keep local copies when rerunning.
+*.csv
+!examples/*.csv
+
+# ----------------------
+# LOCAL OUTPUTS
+# ----------------------
+models/
+outputs/
+runs/
+logs/
+*.log

@@ -1,0 +1,109 @@
+/* --------------------------------------------
+   Background fix: no "restart" on scroll
+   We render the gradient on a fixed full-page layer.
+--------------------------------------------- */
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  /* keep content above the background layer */
+  position: relative;
+  z-index: 0;
+  padding-top: 72px;
+}
+
+/* Full-page gradient layer (never repeats, never jumps) */
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+
+  /* A smooth top-to-bottom gradient with subtle “air” */
+  background:
+    radial-gradient(1100px 600px at 15% -10%, rgba(13,110,253,.18), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(13,202,240,.16), transparent 55%),
+    linear-gradient(180deg, #eaf5ff 0%, #ffffff 65%, #ffffff 100%);
+
+  background-repeat: no-repeat;
+  background-size: cover;
+
+  /* Optional, but keeps the overall vibe soft */
+  filter: saturate(1.05);
+}
+
+/* --------------------------------------------
+   Light “glass” surfaces
+--------------------------------------------- */
+
+.bg-glass {
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(10px);
+}
+
+.card-glass {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  border-radius: 1.25rem;
+}
+
+/* Brand icon */
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 25% 25%, rgba(255,255,255,.9), rgba(255,255,255,0) 45%),
+    linear-gradient(135deg, #0d6efd, #0dcaf0);
+  box-shadow: 0 10px 20px rgba(13,110,253,.18);
+  border: 1px solid rgba(255,255,255,.85);
+  display: inline-block;
+}
+
+/* Make anchors scroll nicely under sticky navbar */
+:target {
+  scroll-margin-top: 90px;
+}
+
+/* Slightly round images to match cards */
+img.rounded-4 {
+  border-radius: 1.25rem !important;
+}
+@media (min-width: 992px) { /* Bootstrap lg breakpoint */
+  .sticky-sidebar {
+    position: sticky;
+    top: 100px; /* below navbar */
+  }
+}
+
+.math-legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+}
+
+.math-legend dt {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.math-legend dd {
+  margin: 0;
+}
+
+.inline-code{
+  padding: .15rem .4rem;
+  border-radius: .4rem;
+  background: rgba(13,110,253,.08);
+  border: 1px solid rgba(13,110,253,.15);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: .92em;
+}
+
+.flow-card, .flow-card * {
+  color: #111 !important;
+}
