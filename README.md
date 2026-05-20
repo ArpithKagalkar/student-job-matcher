@@ -4,6 +4,24 @@ Semantic search and ranking pipeline for matching student profiles to job postin
 
 The project compares text-retrieval and learning-based ranking approaches for student-job eligibility matching. It was developed as a Data Science with Python project and includes preprocessing, vectorization, clustering, eligibility scoring, retrieval evaluation, and a small desktop retrieval UI.
 
+## Project Website
+
+Read the full project walkthrough here: [DSWP5 Website](https://inalamier.github.io/DSWP5website/)
+
+## Screenshots
+
+### Retrieval Interface
+
+![Student job matcher retrieval interface](img/image.png)
+
+### Preprocessing Pipeline
+
+![Text preprocessing and feature engineering pipeline](img/preprocessing%20pipeline.png)
+
+### Evaluation Summary
+
+![Evaluation summary](img/overall_macro_precision_grouped.png)
+
 ## What It Does
 
 - Cleans and prepares job-posting text for downstream retrieval.
